@@ -27,7 +27,9 @@ private struct GeneralSettingsView: View {
     var body: some View {
         Form {
             Section("Global shortcut") {
-                KeyboardShortcuts.Recorder("Start / stop dictation:", name: .toggleDictation)
+                LabeledContent("Start / stop dictation:") {
+                    ShortcutRecorder(name: .toggleDictation)
+                }
             }
 
             Section {
@@ -281,5 +283,91 @@ private struct EntryEditor: View {
         } catch {
             errorText = error.localizedDescription
         }
+    }
+}
+
+// MARK: - Shortcut recorder
+
+/// Own shortcut picker instead of `KeyboardShortcuts.Recorder`: the library's recorder loads localized strings
+/// through SwiftPM's `Bundle.module`, which cannot be found inside a code-signed .app on other Macs.
+/// Registering and persisting the shortcut still goes through the library.
+private struct ShortcutRecorder: View {
+    let name: KeyboardShortcuts.Name
+
+    @State private var shortcut: KeyboardShortcuts.Shortcut?
+    @State private var isRecording = false
+    @State private var hint: String?
+    @State private var monitor: Any?
+
+    init(name: KeyboardShortcuts.Name) {
+        self.name = name
+        _shortcut = State(initialValue: KeyboardShortcuts.getShortcut(for: name))
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(action: isRecording ? stopRecording : startRecording) {
+                Text(label).frame(minWidth: 140)
+            }
+            Button("Reset") {
+                KeyboardShortcuts.reset(name)
+                shortcut = KeyboardShortcuts.getShortcut(for: name)
+            }
+            .disabled(isRecording)
+        }
+        .onDisappear { if isRecording { stopRecording() } }
+    }
+
+    private var label: String {
+        if isRecording { return hint ?? "Press shortcut… (Esc to cancel)" }
+        return shortcut?.description ?? "Record shortcut"
+    }
+
+    private func startRecording() {
+        // Pause the current hotkey so pressing it here does not start a dictation.
+        KeyboardShortcuts.disable(name)
+        hint = nil
+        isRecording = true
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            handle(event)
+            return nil // swallow every key while recording
+        }
+    }
+
+    private func stopRecording() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        isRecording = false
+        hint = nil
+        KeyboardShortcuts.enable(name) // no-op if already registered
+    }
+
+    private func handle(_ event: NSEvent) {
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+
+        if modifiers.isEmpty {
+            switch event.keyCode {
+            case 53: // Escape
+                stopRecording()
+                return
+            case 51, 117: // Delete / Forward delete: clear the shortcut
+                KeyboardShortcuts.setShortcut(nil, for: name)
+                shortcut = KeyboardShortcuts.getShortcut(for: name)
+                stopRecording()
+                return
+            default:
+                break
+            }
+        }
+
+        // Without ⌘, ⌥ or ⌃ the shortcut would fire while typing normally.
+        guard !modifiers.isDisjoint(with: [.command, .option, .control]),
+              let newShortcut = KeyboardShortcuts.Shortcut(event: event) else {
+            hint = "Hold ⌘, ⌥ or ⌃ and press a key"
+            return
+        }
+        KeyboardShortcuts.setShortcut(newShortcut, for: name)
+        shortcut = newShortcut
+        stopRecording()
     }
 }

@@ -1,7 +1,7 @@
 # Template for the tap repository `homebrew-dicto` (copy to Casks/dicto.rb there).
 # Update `version` and `sha256` for every release (scripts/package_release.sh prints both).
 cask "dicto" do
-  version "0.1.0"
+  version "0.1.1"
   sha256 "REPLACE_WITH_SHA256_PRINTED_BY_package_release.sh"
 
   url "https://github.com/Teachh/Dicto/releases/download/v#{version}/Dicto-#{version}.zip"
@@ -10,7 +10,7 @@ cask "dicto" do
   homepage "https://github.com/Teachh/Dicto"
 
   depends_on arch: :arm64
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "Dicto.app"
 
@@ -31,7 +31,7 @@ cask "dicto" do
       - Microphone: to record your voice.
       - Accessibility: to paste the text with Cmd+V into the active app.
 
-    The first launch downloads the Whisper model (about 1.5 GB) and loads it, which can take a few minutes.
+    The first launch downloads the Whisper model (about 3 GB) and loads it, which can take a few minutes.
     After updating Dicto, macOS may ask you to grant Accessibility again (the app is ad-hoc signed).
   EOS
 end

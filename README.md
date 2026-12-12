@@ -110,5 +110,5 @@ Casks/dicto.rb                  # plantilla para el repo homebrew-dicto
 ## Desinstalar
 
 ```bash
-brew uninstall --zap --cask dicto   # elimina también ~/Library/Application Support/Dicto (incluye el modelo, ~1.5 GB)
+brew uninstall --zap --cask dicto   # elimina también ~/Library/Application Support/Dicto (incluye el modelo, ~3 GB)
 ```
