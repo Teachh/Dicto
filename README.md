@@ -1,114 +1,129 @@
 # Dicto
 
-Dictado por voz a texto **100 % local y open source** para macOS (Apple Silicon, macOS 14+). Vive en la barra de menú y escribe lo que dictas en la app activa (Claude, VS Code, navegador, Slack…).
+Voice dictation for macOS that runs **100% on your Mac**. Press a shortcut, speak, press it again, and your words are typed into whatever app you are using: your editor, browser, Slack, a chat with an AI assistant, anything with a text cursor.
 
-- Transcripción con [WhisperKit](https://github.com/argmaxinc/WhisperKit), modelo `openai_whisper-large-v3_turbo`.
-- El audio nunca sale de tu Mac. La única conexión de red es la descarga del modelo (Hugging Face) la primera vez.
-- Atajo global configurable (por defecto `⌥ Space`), vocabulario personalizado y pegado automático.
+- **Private:** audio is transcribed on your Mac and never leaves it.
+- **Accurate:** powered by OpenAI's Whisper (`large-v3-turbo`) through [WhisperKit](https://github.com/argmaxinc/WhisperKit), with good support for Spanish and English, including technical terms.
+- **Yours:** add your own words (names, acronyms, product names) so Dicto always spells them right.
+- **Open source** and lives quietly in your menu bar.
 
-## Uso
+## Requirements
 
-1. Pulsa `⌥ Space` → empieza a grabar (icono en la barra de menú + HUD flotante).
-2. Pulsa `⌥ Space` otra vez → transcribe y pega el texto donde esté el cursor. El portapapeles original se restaura a los ~150 ms.
+- A Mac with Apple Silicon (M1 or later)
+- macOS 14 Sonoma or later
+- About 3 GB of free disk space for the speech model
 
-Desde el menú: estado y progreso del modelo, última transcripción (con «Copiar de nuevo»), Ajustes y Salir.
+## Install
 
-### Permisos
-
-| Permiso | Para qué | Dónde |
-|---|---|---|
-| Micrófono | Grabar tu voz | Se pide al primer dictado |
-| Accesibilidad | Simular `⌘V` | Se pide al abrir la app |
-
-Ambos se pueden revisar y abrir desde **Ajustes › General**. Sin Accesibilidad, Dicto deja el texto en el portapapeles y te avisa.
-
-### Vocabulario personalizado
-
-En **Ajustes › Vocabulario** añades términos (`Efimer`) y, opcionalmente, variantes mal transcritas (`efímero, efimer`). Se aplica en dos capas:
-
-1. **Sesgo en inferencia:** los términos se tokenizan con el tokenizer del modelo y se pasan como `promptTokens` en cada transcripción (límite ~200 tokens; si te pasas, los últimos términos se omiten del sesgo).
-2. **Reemplazo posterior:** cada variante (y las variantes de mayúsculas del propio término) se sustituye por el término exacto, respetando límites de palabra, antes de pegar.
-
-Se guarda en `~/Library/Application Support/Dicto/vocabulary.json`; se puede importar y exportar (JSON) desde la misma pestaña.
-
-## Compilar en local
-
-Requisitos: Mac con Apple Silicon, macOS 14+, Swift 5.10+ (Xcode o Command Line Tools).
+Dicto is installed with [Homebrew](https://brew.sh). If you don't have Homebrew yet, install it first from [brew.sh](https://brew.sh).
 
 ```bash
-swift build                    # debug
-swift run Dicto                # ejecuta sin empaquetar (el permiso de micrófono se asocia a tu terminal)
-scripts/build_app.sh           # genera build/Dicto.app (release, icono, firma ad-hoc)
+brew install --cask teachh/dicto/dicto
+```
+
+That single command adds the Dicto repository and installs the app into `/Applications`. Then open it:
+
+```bash
+open /Applications/Dicto.app
+```
+
+Or open it from Launchpad or Spotlight like any other app.
+
+### Update
+
+```bash
+brew update && brew upgrade --cask teachh/dicto/dicto
+```
+
+### Uninstall
+
+```bash
+brew uninstall --cask dicto
+```
+
+To also delete your settings, your vocabulary and the downloaded speech model (about 3 GB):
+
+```bash
+brew uninstall --zap --cask dicto
+```
+
+## First launch
+
+1. **Wait for the model.** The first time Dicto starts, it downloads the speech model (about 3 GB) and prepares it. This can take several minutes. It only happens once. Click the Dicto icon in the menu bar to see the progress. Dicto can't dictate until it says **Ready**.
+2. **Grant two permissions** (System Settings › Privacy & Security):
+   - **Microphone**: macOS asks the first time you dictate.
+   - **Accessibility**: Dicto asks when it opens. It is needed to paste the text into the active app. You can also grant it from **Settings › General › Request access**.
+
+Dicto has no Dock icon. Look for its logo in the menu bar, at the top right of your screen.
+
+## How to use it
+
+1. Click where you want the text to appear.
+2. Press **⌥ Space** (Option + Space). Dicto starts listening and a small indicator appears on screen.
+3. Speak.
+4. Press **⌥ Space** again. Dicto transcribes what you said and pastes it at the cursor.
+
+Your clipboard is restored right after pasting, so Dicto doesn't overwrite what you had copied.
+
+Click the Dicto icon in the menu bar to see its status, copy your **last transcription** again, open **Settings**, or **Quit**.
+
+### Settings
+
+- **General**
+  - **Start / stop dictation:** change the global shortcut. Click the button and press the new combination. It must include ⌘, ⌥ or ⌃. Press Esc to cancel, or **Reset** to go back to ⌥ Space.
+  - **Language:** *Auto-detect* picks the language of each dictation (Spanish or English). If it guesses wrong on short phrases, fix it to **Spanish** or **English**.
+  - **Permissions:** shows whether Microphone and Accessibility are granted, with buttons that open the right System Settings pane.
+- **Vocabulary:** teach Dicto your own words (see below).
+
+### Custom vocabulary
+
+Speech models often get unusual words wrong: a product name, a person, an acronym, an invented word. Add them in **Settings › Vocabulary**:
+
+| Field | Example | What it does |
+|---|---|---|
+| Exact term | `Efimer` | The spelling you want in your text |
+| Misheard variants | `efímero, efimer` | Things Dicto might hear instead. They are replaced by the exact term |
+
+Dicto uses your vocabulary in two ways: it guides the speech model toward your words while listening, and afterwards it replaces any misheard variant with the exact spelling (matching whole words only, ignoring upper/lower case).
+
+The vocabulary list can be **exported** and **imported** from the same screen, to back it up or move it to another Mac. It is stored in `~/Library/Application Support/Dicto/vocabulary.json`.
+
+Tip: keep the list focused on words the model really gets wrong. The speech model can take into account around 200 tokens of vocabulary, so a few dozen terms is the sweet spot.
+
+## Privacy
+
+- Audio is processed on your Mac. It is never uploaded.
+- The only network access is the one-time download of the speech model (and its tokenizer) from Hugging Face.
+- Dicto does not collect analytics or usage data.
+
+## Troubleshooting
+
+**I don't see the menu bar icon.**
+Dicto only lives in the menu bar. If your menu bar is crowded, or your Mac has a notch, macOS may hide some icons. Quit a few other menu bar apps, or hold ⌘ and drag icons to make room.
+
+**Pressing the shortcut does nothing.**
+Check the status in the Dicto menu. While it says *Downloading model…* or *Loading model…*, wait until it says *Ready*. Another app may also be using the same shortcut: change it in Settings › General.
+
+**Accessibility says "Not granted", or the text is not pasted.**
+Without Accessibility, Dicto can't press ⌘V for you, so the text is left on your clipboard instead. Open **System Settings › Privacy & Security › Accessibility**, select Dicto and remove it with **−**, then quit Dicto and open it again and use **Request access** in Settings › General.
+
+This can happen again after updating: Dicto is not signed with an Apple Developer ID, so macOS treats each new version as a different app. The same fix applies.
+
+**The wrong language is detected.**
+Set the language explicitly in Settings › General.
+
+## Build from source
+
+Requires a Mac with Apple Silicon and Swift 5.10 or later (Xcode or the Command Line Tools).
+
+```bash
+git clone https://github.com/Teachh/Dicto.git
+cd Dicto
+swift build                # debug build
+scripts/build_app.sh       # builds build/Dicto.app (release, ad-hoc signed)
 open build/Dicto.app
 ```
 
-También puedes abrir `Package.swift` directamente en Xcode.
+You can also open `Package.swift` in Xcode.
 
-`build_app.sh` convierte `assets/icon.png` (cuadrado, ≥ 1024 px) en `AppIcon.icns` con `sips` + `iconutil`, copia los resource bundles de SwiftPM al `.app` y firma en modo ad-hoc (`codesign --force --deep --sign -`).
-
-### Versiones de dependencias
-
-| Dependencia | Versión | Motivo |
-|---|---|---|
-| WhisperKit | `0.14.1` (exacta) | Las versiones ≥ 0.15 arrastran `swift-jinja` 2.x (tools 6.0) y las 1.x usan APIs de Swift 6 / SDK macOS 15. `0.14.1` compila con Swift 5.10 y el SDK de macOS 14. |
-| KeyboardShortcuts | `1.15.0` (exacta) | Desde 1.16 usa `#Preview`, que no compila sin Xcode completo; 2.x y 3.x requieren tools 6.1+. |
-
-Con Xcode 16+ / Swift 6 puedes subirlas (`WhisperKit` 1.x, `KeyboardShortcuts` 2.x/3.x) cambiando `Package.swift` y comprobando que sigue compilando.
-
-## Publicar una release e instalar con Homebrew
-
-Se necesita un repo para el código (`Teachh/Dicto`) y otro para el tap (`Teachh/homebrew-dicto`).
-
-```bash
-# 1. Versión y paquete
-echo "0.1.0" > VERSION
-scripts/package_release.sh          # build/Dicto-0.1.0.zip + sha256
-
-# 2. Tag y GitHub Release con el zip
-git tag v0.1.0 && git push origin main v0.1.0
-gh release create v0.1.0 build/Dicto-0.1.0.zip --title "Dicto 0.1.0" --notes "Primera versión"
-
-# 3. Tap (una sola vez)
-gh repo create Teachh/homebrew-dicto --public --clone
-mkdir -p homebrew-dicto/Casks && cp Casks/dicto.rb homebrew-dicto/Casks/dicto.rb
-#    edita version y sha256 en homebrew-dicto/Casks/dicto.rb con lo que imprimió package_release.sh
-cd homebrew-dicto && git add . && git commit -m "dicto 0.1.0" && git push
-
-# 4. Instalar en cualquier Mac
-brew tap teachh/dicto
-brew install --cask dicto
-```
-
-Para una nueva versión: sube `VERSION`, repite 1 y 2, y actualiza `version` y `sha256` en el cask del tap.
-
-El nombre de usuario y el bundle id (`com.teachh.dicto`, en `Resources/Info.plist` y en `zap` del cask) son los valores por defecto: cámbialos si usas otra cuenta.
-
-### Limitaciones de la distribución sin Developer ID
-
-- La app solo está firmada en modo ad-hoc (sin notarizar). El cask quita el atributo de cuarentena en `postflight` para que Gatekeeper no la bloquee.
-- Cada versión nueva tiene una firma distinta, así que macOS puede pedir de nuevo el permiso de **Accesibilidad** tras actualizar (quita Dicto de la lista y vuelve a añadirlo si el pegado deja de funcionar).
-
-## Estructura
-
-```
-Package.swift
-Resources/Info.plist            # LSUIElement, NSMicrophoneUsageDescription, versión
-Sources/Dicto/
-  DictoApp.swift                # MenuBarExtra, menú y ventana de Ajustes
-  AppController.swift           # máquina de estados (idle/downloadingModel/recording/transcribing/error)
-  AudioRecorder.swift           # AVAudioEngine → Float32 16 kHz mono
-  TranscriptionService.swift    # WhisperKit + promptTokens del vocabulario
-  VocabularyStore.swift         # modelo, persistencia JSON y post-procesado
-  PasteService.swift            # portapapeles + ⌘V con CGEvent
-  FloatingHUD.swift             # NSPanel no activante
-  SettingsView.swift            # General (atajo, idioma, permisos) y Vocabulario
-  Permissions.swift             # estado de Micrófono y Accesibilidad
-scripts/build_app.sh  scripts/package_release.sh
-Casks/dicto.rb                  # plantilla para el repo homebrew-dicto
-```
-
-## Desinstalar
-
-```bash
-brew uninstall --zap --cask dicto   # elimina también ~/Library/Application Support/Dicto (incluye el modelo, ~3 GB)
-```
+Dicto is built with SwiftUI, [WhisperKit](https://github.com/argmaxinc/WhisperKit) and [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts). The dependency versions are pinned in `Package.swift` to ones that compile with Swift 5.10.
